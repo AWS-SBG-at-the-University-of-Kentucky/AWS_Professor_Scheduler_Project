@@ -1,5 +1,12 @@
 import { test, expect } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
+import { createSeed } from '../../src/seed';
+
+// Synthetic fixtures isolate existing rule/interaction journeys. The prepared-catalog suite tests first-run UK data.
+test.beforeEach(async ({ page }) => {
+  const fixture = createSeed();
+  await page.addInitScript(snapshot => { if (!localStorage.getItem('facultyplan.uk.v1')) localStorage.setItem('facultyplan.uk.v1', JSON.stringify(snapshot)); }, fixture);
+});
 
 test('professor preferences → scheduler approval → persisted professor schedule → CSV and removal', async ({ page }) => {
   await page.goto('/');
@@ -38,7 +45,8 @@ test('professor preferences → scheduler approval → persisted professor sched
 });
 test('validation, recoverable failure, no-match and reset', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Early-morning capstone', exact: false }).click();
+  await page.getByRole('button', { name: 'Course sections', exact: false }).click();
+  await page.getByRole('row').filter({ hasText: 'CS 499' }).filter({ hasText: '005' }).getByRole('button', { name: 'Review' }).click();
   await expect(page.getByRole('heading', { name: 'No eligible match' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Approve assignment' })).toBeDisabled();
   await page.getByRole('button', { name: 'Close dialog' }).click();
@@ -55,9 +63,9 @@ test('validation, recoverable failure, no-match and reset', async ({ page }) => 
   await expect(page.getByRole('alert')).toContainText('Simulated connection failure');
   await page.getByRole('button', { name: 'Submit preferences' }).click();
   await expect(page.locator('#toast')).toContainText('Preferences submitted');
-  await page.getByRole('button', { name: 'Reset demo', exact: true }).click();
-  await page.getByRole('button', { name: 'Reset demo data' }).click();
-  await expect(page.locator('#toast')).toContainText('Demo reset');
+  await page.getByRole('button', { name: 'Reset planning', exact: true }).click();
+  await page.getByRole('button', { name: 'Reset planning data' }).click();
+  await expect(page.locator('#toast')).toContainText('Planning reset');
 });
 test('competing review tabs cannot double-approve the same section', async ({ page, context }) => {
   const other = await context.newPage();
@@ -68,7 +76,7 @@ test('competing review tabs cannot double-approve the same section', async ({ pa
   }
   await Promise.all([page, other].map(tab => tab.getByRole('button', { name: 'Approve assignment', exact: true }).click()));
   await expect.poll(async () => [await page.getByRole('alert').allTextContents(), await other.getByRole('alert').allTextContents()].flat().join(' ')).toContain('out of date');
-  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('facultyplan.demo.v1')!));
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('facultyplan.uk.v1')!));
   expect(saved.assignments.filter((a: { sectionId: string }) => a.sectionId === 'SEC-002')).toHaveLength(1);
 });
 test('mobile layout, keyboard navigation and empty searches', async ({ page }) => {
@@ -130,7 +138,7 @@ test('faculty and section administration persists and protects assigned faculty'
   await page.getByRole('button', { name: 'Save section' }).click();
   await expect(page.locator('#toast')).toContainText('Section information saved');
   await page.reload();
-  const data = await page.evaluate(() => JSON.parse(localStorage.getItem('facultyplan.demo.v1')!));
+  const data = await page.evaluate(() => JSON.parse(localStorage.getItem('facultyplan.uk.v1')!));
   expect(data.faculty[0].maxCredits).toBe(9);
   expect(data.sections[0].room).toBe('Science 210');
 });

@@ -1,4 +1,4 @@
-import { DAYS, type State, type Meeting } from './domain';
+import { DAYS, DEFAULT_TERM, type State, type Meeting } from './domain';
 export function createSeed(): State {
   const names = ['Maya Chen', 'James Wilson', 'Aisha Patel', 'Daniel Brooks', 'Sofia Ramirez', 'Ethan Park', 'Olivia Bennett', 'Noah Williams', 'Isabella Reed', 'Lucas Morgan', 'Amara Okafor', 'Henry Sullivan', 'Elena Petrova', 'Liam Anderson', 'Zoe Thompson', 'Arjun Mehta', 'Grace Kim', 'Mateo Garcia', 'Chloe Martin', 'Owen Davis', 'Layla Hassan', 'Leo Fischer', 'Nora Ellis', 'Samuel Wright', 'Priya Shah'];
   const courseNames = ['Introduction to Computing', 'Programming I', 'Programming II', 'Discrete Mathematics', 'Data Structures', 'Computer Organization', 'Database Systems', 'Software Engineering', 'Operating Systems', 'Computer Networks', 'Artificial Intelligence', 'Capstone Studio'];
@@ -16,7 +16,7 @@ export function createSeed(): State {
   });
   // A deliberate no-match fixture for the demo: every professor is unavailable at 07:00.
   sections[59].meetings = windows(['Mon', 'Wed', 'Fri'], '07:00', '07:50');
-  const state: State = { version: 1, revision: 0, faculty, courses, sections, preferences, assignments: [], audit: [] };
+  const state: State = { version: 1, revision: 0, term: { ...DEFAULT_TERM }, imports: [], faculty, courses, sections, preferences, assignments: [], audit: [] };
   // Known-valid examples leave a clear starting point for the approval journey.
   for (const [si, fi] of [[0, 0], [6, 2], [11, 1], [15, 3], [21, 5], [26, 4], [30, 6], [36, 8], [41, 7], [45, 9], [51, 11], [56, 10]]) {
     const section = sections[si], person = faculty[fi];

@@ -1,7 +1,7 @@
-import type { Candidate, Faculty, Meeting, Preference, Section, State } from './domain';
+import { hasKnownCredits, type Candidate, type Faculty, type Meeting, type Preference, type Section, type State } from './domain';
 
 export const minutes = (time: string) => { const [h, m] = time.split(':').map(Number); return h * 60 + m; };
-export const overlaps = (a: Meeting, b: Meeting) => a.day === b.day && minutes(a.start) < minutes(b.end) && minutes(b.start) < minutes(a.end);
+export const overlaps = (a: Meeting, b: Meeting) => a.day === b.day && !(a.endDate && b.startDate && a.endDate < b.startDate) && !(b.endDate && a.startDate && b.endDate < a.startDate) && minutes(a.start) < minutes(b.end) && minutes(b.start) < minutes(a.end);
 // Adjacent availability intervals are a continuous window; adjacent classes do not overlap.
 export function covered(meeting: Meeting, windows: Meeting[]) {
   let cursor = minutes(meeting.start);
@@ -23,6 +23,9 @@ export function assess(state: State, section: Section, faculty: Faculty): Candid
   const credits = assignedCredits(state, faculty.id);
   const course = state.courses.find(c => c.id === section.courseId)!;
   const reasons: string[] = [];
+  if (!hasKnownCredits(course)) reasons.push('Course credits need confirmation');
+  if (section.status === 'canceled') reasons.push('Section canceled');
+  if (section.status === 'unscheduled' || !section.meetings.length) reasons.push('Meeting times need review');
   if (state.assignments.some(a => a.sectionId === section.id)) reasons.push('Section already assigned');
   if (!faculty.qualified.includes(section.courseId)) reasons.push('Not qualified for this course');
   if (!pref || !section.meetings.every(m => covered(m, pref.availability))) reasons.push('Outside hard availability');
