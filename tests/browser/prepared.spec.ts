@@ -154,17 +154,29 @@ test('catalog credits are read-only, use maxima, preserve zero, and migrate exis
   expect(saved.audit.filter((a: { action: string }) => a.action === 'Catalog credit hours applied')).toHaveLength(1);
 });
 
-test('preloaded offerings and credit confirmation controls are accessible on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Sections to assign.' })).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
-  await page.getByRole('button', { name: 'Course settings', exact: true }).click();
-  await expect(page.getByLabel('Confirmed credits for CS 465', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('Confirmed credits for CS 115', { exact: true })).toHaveCount(0);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+test.describe('mobile accessibility of the prepared catalog', () => {
+  // CI Firefox spent about 25 seconds scanning the complete 260-section overview.
+  // Give each full-page audit its own budget while retaining every rendered row.
+  test.describe.configure({ timeout: 60_000 });
+
+  test.beforeEach(async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+    await expect(page.getByRole('heading', { name: 'Sections to assign.' })).toBeVisible();
+  });
+
+  test('preloaded offerings are accessible on mobile', async ({ page }) => {
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+  });
+
+  test('credit confirmation controls are accessible on mobile', async ({ page }) => {
+    await page.getByRole('button', { name: 'Course settings', exact: true }).click();
+    await expect(page.getByLabel('Confirmed credits for CS 465', { exact: true })).toBeVisible();
+    await expect(page.getByLabel('Confirmed credits for CS 115', { exact: true })).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+    expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+  });
 });
 
 test.beforeEach(async ({ context }) => {
