@@ -9,7 +9,10 @@ test.beforeEach(async ({ page }) => {
 });
 
 // Existing journeys start as the scheduler; the role picker has its own test in mobile.spec.ts.
-test.beforeEach(async ({ context }) => {
+test.beforeEach(async ({ context, baseURL }) => {
+  // Keep local journeys independent of external fonts, analytics, and other services.
+  const origin = new URL(baseURL!).origin;
+  await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
   await context.addInitScript(() => { if (!localStorage.getItem('facultyplan.identity')) localStorage.setItem('facultyplan.identity', JSON.stringify({ role: 'scheduler', facultyId: 'FAC-001' })); });
 });
 test('professor preferences → scheduler approval → persisted professor schedule → CSV and removal', async ({ page }) => {
@@ -136,7 +139,7 @@ test('mobile layout, keyboard navigation and empty searches', async ({ page, bro
   await page.screenshot({ path: 'test-results/preferences-mobile.png', fullPage: true });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
-test('section search matches days, times, professors and displayed labels; filters combine and clear', async ({ page }) => {
+test('section search matches days, times, professors and displayed labels', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Course sections', exact: false }).click();
   const search = page.getByLabel('Search sections');
@@ -168,6 +171,15 @@ test('section search matches days, times, professors and displayed labels; filte
 
   await search.fill('');
   await expect(clear).toHaveCount(0);
+});
+
+test('day, time and status filters combine with search and clear together', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Course sections', exact: false }).click();
+  const search = page.getByLabel('Search sections');
+  const rows = page.locator('tbody tr');
+  const count = page.locator('.result-count');
+  const clear = page.locator('.table-toolbar').getByRole('button', { name: 'Clear filters' });
   const days = page.getByRole('group', { name: 'Meets on' });
   const times = page.getByRole('group', { name: 'Starts' });
   const day = (name: string) => days.getByRole('checkbox', { name, exact: true });
@@ -244,6 +256,16 @@ test('section search matches days, times, professors and displayed labels; filte
   await expect(count).toHaveText('60 sections');
   await expect(clear).toHaveCount(0);
 
+});
+
+test('filter keyboard focus is preserved and navigation resets filters', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Course sections', exact: false }).click();
+  const count = page.locator('.result-count');
+  const days = page.getByRole('group', { name: 'Meets on' });
+  const day = (name: string) => days.getByRole('checkbox', { name, exact: true });
+  const times = page.getByRole('group', { name: 'Starts' });
+  const time = (name: string) => times.getByRole('checkbox', { name, exact: true });
   // Keyboard: Space toggles a box, focus stays on it after re-render, and Tab moves on to the next day.
   await day('Wed').focus();
   await page.keyboard.press('Space');
