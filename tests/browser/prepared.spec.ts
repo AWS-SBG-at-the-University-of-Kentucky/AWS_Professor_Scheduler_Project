@@ -4,7 +4,7 @@ import { createPreparedState, PREPARED_CATALOGS } from '../../src/prepared';
 
 test('first launch contains real UK offerings, real faculty, and no import or empty-semester setup', async ({ page }) => {
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'A clear view of the semester.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sections to assign.' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Import offerings' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'New semester', exact: true })).toHaveCount(0);
   await expect(page.locator('input[type="file"]')).toHaveCount(0);
@@ -157,7 +157,7 @@ test('catalog credits are read-only, use maxima, preserve zero, and migrate exis
 test('preloaded offerings and credit confirmation controls are accessible on mobile', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'A clear view of the semester.' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sections to assign.' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
   await page.getByRole('button', { name: 'Course settings', exact: true }).click();
@@ -165,4 +165,19 @@ test('preloaded offerings and credit confirmation controls are accessible on mob
   await expect(page.getByLabel('Confirmed credits for CS 115', { exact: true })).toHaveCount(0);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   expect((await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze()).violations).toEqual([]);
+});
+
+test.beforeEach(async ({ context }) => {
+  await context.addInitScript(id => { if (!localStorage.getItem('facultyplan.identity')) localStorage.setItem('facultyplan.identity', JSON.stringify({ role: 'scheduler', facultyId: id })); }, PREPARED_CATALOGS[0].faculty[0].id);
+});
+
+test('first-visit role picker opens Isaac Batts preferences with the prepared catalog', async ({ page }) => {
+  await page.addInitScript(() => localStorage.removeItem('facultyplan.identity'));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Who are you today?' })).toBeVisible();
+  await expect(page.locator('.welcome-lead')).toContainText('UK offerings are already loaded');
+  await page.getByLabel('Which professor?').selectOption({ label: 'Isaac Batts' });
+  await page.getByRole('button', { name: /Continue as professor/ }).click();
+  await expect(page.getByRole('heading', { name: 'Your semester, your preferences.' })).toBeVisible();
+  await expect(page.getByLabel('Demo professor')).toHaveValue(PREPARED_CATALOGS[0].faculty.find(f => f.name === 'Isaac Batts')!.id);
 });

@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
+Open **http://127.0.0.1:5173/**. Choose a role on the first visit; the choice is remembered. Draft professors start on My preferences, while schedulers open the assignment overview. Phone layouts use stacked cards and a bottom navigation bar, with scalable text and accessible controls. On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
 
 ## Test the workflow
 
@@ -36,7 +36,7 @@ npm run preview
 
 The checks cover matching, prepared source reconciliation, unknown credits, persistence, approvals, competing tabs, mobile layout, and accessibility. Synthetic data remains in `src/seed.ts` solely for isolated rule/interaction tests; it is not the application's starting dataset.
 
-Local browser tests default to Microsoft Edge. CI installs Playwright Chromium. `PLAYWRIGHT_EXECUTABLE_PATH` can select a compatible installed Chromium executable; `PLAYWRIGHT_BASE_URL` can select a free test port. `PLAYWRIGHT_EXTERNAL_SERVER=1` uses an already running test server.
+Browser tests cover Chromium, Firefox, WebKit, and mobile Chrome/Safari layouts. Install their browsers with `npx playwright install chromium firefox webkit`, or select a project with `npm run test:e2e -- --project=chromium`. `PLAYWRIGHT_EXECUTABLE_PATH` can select a compatible installed Chromium executable; `PLAYWRIGHT_BASE_URL` can select a free test port. `PLAYWRIGHT_EXTERNAL_SERVER=1` uses an already running test server.
 
 ## Data and matching
 
