@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173/**. Choose a role on the first visit; the choice is remembered. Draft professors start on My preferences, while schedulers open the assignment overview. Phone layouts use stacked cards and a bottom navigation bar, with scalable text and accessible controls. On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
+Open **http://127.0.0.1:5173/**. Choose a role on the first visit; the choice is remembered across reloads. Each new `npm run dev` forgets the saved role so the role picker appears again (demo data is kept). Draft professors start on My preferences, while schedulers open the assignment overview. Phone layouts use stacked cards and a bottom navigation bar, with scalable text and accessible controls. On Windows PowerShell, use `npm.cmd` if execution policy blocks `npm.ps1`.
 
 ## Test the workflow
 
