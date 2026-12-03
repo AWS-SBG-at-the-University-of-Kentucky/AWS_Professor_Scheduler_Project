@@ -14,6 +14,16 @@ let stagedRevision = 0;
 const termName = () => e(state.term.name);
 const activeSections = () => state.sections.filter(s => s.status !== 'canceled');
 const IDENTITY_KEY = 'facultyplan.identity';
+const DEV_SESSION_KEY = 'facultyplan.devSession';
+// Each `npm run dev` starts with the role picker again; reloads within one run keep the choice.
+if (__DEV_SESSION__) {
+  try {
+    const previous = localStorage.getItem(DEV_SESSION_KEY);
+    // Only a restart clears it; a browser seeing its first run keeps any role it already has.
+    if (previous !== null && previous !== __DEV_SESSION__) localStorage.removeItem(IDENTITY_KEY);
+    localStorage.setItem(DEV_SESSION_KEY, __DEV_SESSION__);
+  } catch { /* storage unavailable: nothing to clear */ }
+}
 function storedIdentity(): Identity | null {
   try {
     const value = JSON.parse(localStorage.getItem(IDENTITY_KEY) ?? 'null');

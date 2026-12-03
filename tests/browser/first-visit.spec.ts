@@ -164,3 +164,28 @@ test.describe('demo walkthrough', () => {
 test.beforeEach(async ({ context }) => {
   await context.addInitScript(snapshot => { if (!localStorage.getItem('facultyplan.uk.v1')) localStorage.setItem('facultyplan.uk.v1', JSON.stringify(snapshot)); }, createSeed());
 });
+
+test.describe('dev server restart', () => {
+  const seeded = (devSession: string | null) => ({ devSession, identity: JSON.stringify({ role: 'scheduler', facultyId: 'FAC-001' }) });
+  const seed = (page: Page, s: ReturnType<typeof seeded>) => page.addInitScript(({ devSession, identity }) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('facultyplan.identity', identity);
+    if (devSession) localStorage.setItem('facultyplan.devSession', devSession);
+  }, s);
+
+  test('a role saved during an earlier dev run is forgotten, and the new choice survives a reload', async ({ page }) => {
+    await seed(page, seeded('an-earlier-run'));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Who are you today?' })).toBeVisible();
+    await page.getByRole('button', { name: /Continue as scheduler/ }).click();
+    await page.reload();
+    await expect(page.getByRole('heading', { level: 1, name: 'Who are you today?' })).toHaveCount(0);
+  });
+
+  test('a browser seeing its first dev run keeps the role it already has', async ({ page }) => {
+    await seed(page, seeded(null));
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1, name: 'Sections to assign.' })).toBeVisible();
+  });
+});
